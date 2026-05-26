@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RE:WEAR — 二次流通セレクトショップ</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <a class="site-logo" href="index.html">RE:WEAR <span>古着・セレクト</span></a>
+  </div>
+</header>
+
+<main class="page">
+  <div class="filter-bar">
+    <div class="filter-group" id="brandFilter"></div>
+    <div class="filter-divider"></div>
+    <div class="filter-group" id="catFilter"></div>
+  </div>
+
+  <div class="result-meta" id="resultMeta"></div>
+  <div class="product-grid" id="productGrid"></div>
+</main>
+
+<script src="js/data.js"></script>
+<script>
+  // shuffle
+  function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  const shuffled = shuffle(PRODUCTS);
+  let activeBrand = 'all';
+  let activeCat   = 'all';
+
+  // Brand filter
+  const brandBar = document.getElementById('brandFilter');
+  [{ id: 'all', name: 'すべてのブランド' }, ...BRANDS].forEach(brand => {
+    const btn = document.createElement('button');
+    btn.className = 'cat-btn' + (brand.id === 'all' ? ' active' : '');
+    btn.textContent = brand.name;
+    btn.addEventListener('click', () => {
+      brandBar.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeBrand = brand.id;
+      render();
+    });
+    brandBar.appendChild(btn);
+  });
+
+  // Category filter
+  const catBar = document.getElementById('catFilter');
+  CATEGORIES.forEach(cat => {
+    const btn = document.createElement('button');
+    btn.className = 'cat-btn' + (cat.id === 'all' ? ' active' : '');
+    btn.textContent = cat.label;
+    btn.addEventListener('click', () => {
+      catBar.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeCat = cat.id;
+      render();
+    });
+    catBar.appendChild(btn);
+  });
+
+  function render() {
+    const grid = document.getElementById('productGrid');
+    const meta = document.getElementById('resultMeta');
+
+    const filtered = shuffled.filter(p =>
+      (activeBrand === 'all' || p.brand === activeBrand) &&
+      (activeCat   === 'all' || p.category === activeCat)
+    );
+
+    meta.textContent = `${filtered.length} 点`;
+
+    grid.innerHTML = '';
+
+    if (filtered.length === 0) {
+      grid.innerHTML = '<div class="no-products">該当する商品がありません</div>';
+      return;
+    }
+
+    filtered.forEach(product => {
+      const brand = BRANDS.find(b => b.id === product.brand);
+      const card = document.createElement('a');
+      card.href = `product.html?id=${product.id}`;
+      card.className = 'product-card';
+      card.innerHTML = `
+        <div class="product-image">
+          <img src="${product.images[0]}" alt="${product.name}" loading="lazy">
+        </div>
+        <div class="product-info">
+          <div class="product-brand-label">${brand.name}</div>
+          <div class="product-name">${product.name}</div>
+          <div class="product-meta">
+            <div class="product-price">¥${product.price.toLocaleString()}</div>
+            <span class="condition-badge ${product.condition}">${product.condition} — ${CONDITIONS[product.condition]}</span>
+          </div>
+          <div class="product-size">サイズ：${product.size}</div>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+  }
+
+  render();
+</script>
+
+</body>
+</html>

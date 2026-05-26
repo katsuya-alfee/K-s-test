@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>商品詳細 — RE:WEAR</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <a class="site-logo" href="index.html">RE:WEAR <span>古着・セレクト</span></a>
+    <nav class="breadcrumb">
+      <a href="index.html">ブランド一覧</a>
+      <span>›</span>
+      <a id="breadcrumbBrand" href="#">—</a>
+      <span>›</span>
+      <span id="breadcrumbProduct">—</span>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <a class="back-link" id="backLink" href="#">← ブランドページに戻る</a>
+  <div class="product-detail" id="productDetail"></div>
+</main>
+
+<script src="js/data.js"></script>
+<script>
+  const params = new URLSearchParams(location.search);
+  const productId = params.get('id');
+  const product = PRODUCTS.find(p => p.id === productId);
+
+  if (!product) {
+    document.getElementById('productDetail').innerHTML = '<p>商品が見つかりません。</p>';
+  } else {
+    const brand = BRANDS.find(b => b.id === product.brand);
+    document.title = `${product.name} — RE:WEAR`;
+
+    document.getElementById('breadcrumbBrand').textContent = brand.name;
+    document.getElementById('breadcrumbBrand').href = `brand.html?brand=${brand.id}`;
+    document.getElementById('breadcrumbProduct').textContent = product.name;
+    document.getElementById('backLink').href = `brand.html?brand=${brand.id}`;
+
+    const catLabel = CATEGORIES.find(c => c.id === product.category)?.label ?? product.category;
+
+    const detail = document.getElementById('productDetail');
+    detail.innerHTML = `
+      <!-- Gallery -->
+      <div class="gallery">
+        <div class="gallery-main">
+          <img id="mainImg" src="${product.images[0]}" alt="${product.name}">
+        </div>
+        ${product.images.length > 1 ? `
+        <div class="gallery-thumbs" id="thumbs">
+          ${product.images.map((src, i) => `
+            <img src="${src}" alt="画像${i+1}" class="${i===0?'active':''}" data-index="${i}">
+          `).join('')}
+        </div>` : ''}
+      </div>
+
+      <!-- Info -->
+      <div class="detail-info">
+        <div>
+          <div class="detail-brand">${brand.name}</div>
+          <div class="detail-name">${product.name}</div>
+        </div>
+
+        <div class="detail-price">
+          ¥${product.price.toLocaleString()}
+          <small>（税込）</small>
+        </div>
+
+        <table class="detail-table">
+          <tr>
+            <th>状態</th>
+            <td><span class="condition-badge ${product.condition}">${product.condition} — ${CONDITIONS[product.condition]}</span></td>
+          </tr>
+          <tr>
+            <th>サイズ</th>
+            <td>${product.size}</td>
+          </tr>
+          <tr>
+            <th>カラー</th>
+            <td>${product.color}</td>
+          </tr>
+          <tr>
+            <th>カテゴリー</th>
+            <td>${catLabel}</td>
+          </tr>
+        </table>
+
+        <div>
+          <p style="font-size:13px;color:#6b6b6b;margin-bottom:8px;font-weight:600;">商品説明</p>
+          <p class="detail-desc">${product.description}</p>
+        </div>
+
+        ${product.tags?.length ? `
+        <div>
+          <p style="font-size:13px;color:#6b6b6b;margin-bottom:8px;font-weight:600;">タグ</p>
+          <div class="tag-list">
+            ${product.tags.map(t => `<span class="tag">${t}</span>`).join('')}
+          </div>
+        </div>` : ''}
+
+        <a class="btn-contact" href="mailto:info@rewear.example.com?subject=【購入希望】${encodeURIComponent(product.name)}&body=${encodeURIComponent(`商品名：${product.name}\n商品ID：${product.id}\n\nご購入を希望します。`)}">
+          この商品について問い合わせる
+        </a>
+
+        <p style="font-size:12px;color:#999;line-height:1.6;">
+          ※ 購入希望の場合はメールにてご連絡ください。在庫状況を確認の上ご返信いたします。<br>
+          ※ 送料は別途ご負担いただきます。
+        </p>
+      </div>
+    `;
+
+    // Thumbnail switching
+    const thumbsEl = document.getElementById('thumbs');
+    if (thumbsEl) {
+      thumbsEl.addEventListener('click', e => {
+        const thumb = e.target.closest('img');
+        if (!thumb) return;
+        document.getElementById('mainImg').src = product.images[thumb.dataset.index];
+        thumbsEl.querySelectorAll('img').forEach(t => t.classList.remove('active'));
+        thumb.classList.add('active');
+      });
+    }
+  }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ブランド — RE:WEAR</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <a class="site-logo" href="index.html">RE:WEAR <span>古着・セレクト</span></a>
+    <nav class="breadcrumb">
+      <a href="index.html">ブランド一覧</a>
+      <span>›</span>
+      <span id="breadcrumbBrand">—</span>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <a class="back-link" href="index.html">← ブランド一覧に戻る</a>
+
+  <div class="brand-header">
+    <h1 class="section-heading" id="brandTitle">—</h1>
+    <span id="productCount" style="font-size:14px;color:#6b6b6b;"></span>
+  </div>
+  <p class="section-sub" id="brandDesc"></p>
+
+  <div class="category-bar" id="categoryBar"></div>
+  <div class="product-grid" id="productGrid"></div>
+</main>
+
+<script src="js/data.js"></script>
+<script>
+  const params = new URLSearchParams(location.search);
+  const brandId = params.get('brand');
+  const brand = BRANDS.find(b => b.id === brandId);
+
+  if (!brand) {
+    document.querySelector('.page').innerHTML = '<p>ブランドが見つかりません。</p>';
+  } else {
+    document.title = `${brand.name} — RE:WEAR`;
+    document.getElementById('breadcrumbBrand').textContent = brand.name;
+    document.getElementById('brandTitle').textContent = brand.name;
+    document.getElementById('brandDesc').textContent = brand.description;
+
+    const brandProducts = PRODUCTS.filter(p => p.brand === brandId);
+    let currentCat = 'all';
+
+    // Category bar
+    const bar = document.getElementById('categoryBar');
+    const usedCats = ['all', ...new Set(brandProducts.map(p => p.category))];
+    const cats = CATEGORIES.filter(c => usedCats.includes(c.id));
+
+    cats.forEach(cat => {
+      const btn = document.createElement('button');
+      btn.className = 'cat-btn' + (cat.id === 'all' ? ' active' : '');
+      btn.textContent = cat.label;
+      btn.addEventListener('click', () => {
+        bar.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentCat = cat.id;
+        renderProducts();
+      });
+      bar.appendChild(btn);
+    });
+
+    // Product grid
+    function renderProducts() {
+      const grid = document.getElementById('productGrid');
+      const filtered = currentCat === 'all'
+        ? brandProducts
+        : brandProducts.filter(p => p.category === currentCat);
+
+      const countEl = document.getElementById('productCount');
+      countEl.textContent = `${filtered.length} 点`;
+
+      grid.innerHTML = '';
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '<div class="no-products">該当する商品がありません</div>';
+        return;
+      }
+
+      filtered.forEach(product => {
+        const card = document.createElement('a');
+        card.href = `product.html?id=${product.id}`;
+        card.className = 'product-card';
+        card.innerHTML = `
+          <div class="product-image">
+            <img src="${product.images[0]}" alt="${product.name}" loading="lazy">
+          </div>
+          <div class="product-info">
+            <div class="product-name">${product.name}</div>
+            <div class="product-meta">
+              <div class="product-price">¥${product.price.toLocaleString()}</div>
+              <span class="condition-badge ${product.condition}">${product.condition} — ${CONDITIONS[product.condition]}</span>
+            </div>
+            <div class="product-size">サイズ：${product.size}</div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    renderProducts();
+  }
+</script>
+
+</body>
+</html>
